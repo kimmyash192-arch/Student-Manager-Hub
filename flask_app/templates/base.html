@@ -7,6 +7,12 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
 </head>
 <body>
+    <div class="top-banner">
+        <div class="container">
+            This project was created using SQL and Flask
+        </div>
+    </div>
+
     <header class="site-header">
         <div class="container header-inner">
             <a href="{{ url_for('index') }}" class="brand">
@@ -37,6 +43,7 @@
     <footer class="site-footer">
         <div class="container">
             <small>Built with Flask &middot; SQLite &middot; Jinja2</small>
+            <div class="credit">This project was done by <strong>Ashlin John J</strong></div>
         </div>
     </footer>
 </body>
