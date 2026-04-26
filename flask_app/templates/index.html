@@ -34,19 +34,70 @@
     </div>
 </section>
 
-<form action="{{ url_for('index') }}" method="get" class="search-bar" role="search">
-    <input
-        type="search"
-        name="q"
-        value="{{ query }}"
-        placeholder="Search by name or course…"
-        autocomplete="off"
-    />
-    <button type="submit" class="btn btn-primary">Search</button>
-    {% if query %}
-        <a href="{{ url_for('index') }}" class="btn btn-ghost">Clear</a>
-    {% endif %}
+<form action="{{ url_for('index') }}" method="get" class="filter-bar" role="search">
+    <div class="filter-group filter-group-grow">
+        <label for="q">Search</label>
+        <input
+            type="search"
+            id="q"
+            name="q"
+            value="{{ query }}"
+            placeholder="Name or course…"
+            autocomplete="off"
+        />
+    </div>
+
+    <div class="filter-group">
+        <label for="comparator">Marks filter</label>
+        <select id="comparator" name="comparator">
+            <option value="" {% if not comparator %}selected{% endif %}>— Any —</option>
+            <option value="below" {% if comparator == 'below' %}selected{% endif %}>Below</option>
+            <option value="above" {% if comparator == 'above' %}selected{% endif %}>Above</option>
+        </select>
+    </div>
+
+    <div class="filter-group">
+        <label for="threshold">Score</label>
+        <input
+            type="number"
+            id="threshold"
+            name="threshold"
+            min="0" max="100" step="0.01"
+            value="{{ threshold }}"
+            placeholder="e.g. 40"
+        />
+    </div>
+
+    <div class="filter-group filter-actions">
+        <button type="submit" class="btn btn-primary">Apply</button>
+        {% if filter_active %}
+            <a href="{{ url_for('index') }}" class="btn btn-ghost">Clear</a>
+        {% endif %}
+    </div>
 </form>
+
+{% if threshold_error %}
+    <div class="flash flash-error" style="margin-bottom: 16px;">{{ threshold_error }}</div>
+{% endif %}
+
+{% if filter_active %}
+    <div class="filter-summary">
+        Showing <strong>{{ students|length }}</strong> result{{ '' if students|length == 1 else 's' }}
+        {% if comparator and threshold %}
+            with marks <strong>{{ comparator }}</strong> <strong>{{ threshold }}</strong>
+        {% endif %}
+        {% if query %}
+            matching “<strong>{{ query }}</strong>”
+        {% endif %}.
+    </div>
+
+    <div class="breakdown">
+        <span class="breakdown-pill grade-excellent">Excellent: {{ breakdown.Excellent }}</span>
+        <span class="breakdown-pill grade-good">Good: {{ breakdown.Good }}</span>
+        <span class="breakdown-pill grade-pass">Pass: {{ breakdown.Pass }}</span>
+        <span class="breakdown-pill grade-fail">Fail: {{ breakdown.Fail }}</span>
+    </div>
+{% endif %}
 
 {% if students %}
     <div class="table-wrap">
@@ -58,6 +109,7 @@
                     <th>Email</th>
                     <th>Course</th>
                     <th class="num">Marks</th>
+                    <th>Grade</th>
                     <th class="actions-col">Actions</th>
                 </tr>
             </thead>
@@ -74,6 +126,7 @@
                         <td class="muted">{{ s.email }}</td>
                         <td>{{ s.course }}</td>
                         <td class="num">{{ s.marks }}</td>
+                        <td><span class="badge {{ s.grade_class }}">{{ s.grade_label }}</span></td>
                         <td class="actions-col">
                             <a href="{{ url_for('edit', student_id=s.id) }}" class="btn btn-sm btn-ghost">Edit</a>
                             <form action="{{ url_for('delete', student_id=s.id) }}" method="post" class="inline-form"
@@ -88,10 +141,10 @@
     </div>
 {% else %}
     <div class="empty-state">
-        {% if query %}
-            <h3>No students match “{{ query }}”</h3>
-            <p class="muted">Try a different name or course.</p>
-            <a href="{{ url_for('index') }}" class="btn btn-ghost">Clear search</a>
+        {% if filter_active %}
+            <h3>No students match your filters</h3>
+            <p class="muted">Try changing the search term or marks filter.</p>
+            <a href="{{ url_for('index') }}" class="btn btn-ghost">Clear filters</a>
         {% else %}
             <h3>No students yet</h3>
             <p class="muted">Add your first student to get started.</p>

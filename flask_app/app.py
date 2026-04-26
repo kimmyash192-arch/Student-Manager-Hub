@@ -73,21 +73,60 @@ def validate_student(name, email, course, marks_raw):
     )
 
 
+def classify_marks(marks):
+    """Return (label, css_class) for a marks value."""
+    if marks is None:
+        return ("—", "grade-none")
+    if marks < 40:
+        return ("Fail", "grade-fail")
+    if marks < 60:
+        return ("Pass", "grade-pass")
+    if marks < 80:
+        return ("Good", "grade-good")
+    return ("Excellent", "grade-excellent")
+
+
 @app.route("/")
 def index():
     query = (request.args.get("q") or "").strip()
+    comparator = (request.args.get("comparator") or "").strip().lower()
+    threshold_raw = (request.args.get("threshold") or "").strip()
+
+    threshold = None
+    threshold_error = None
+    if threshold_raw:
+        try:
+            threshold = float(threshold_raw)
+            if threshold < 0 or threshold > 100:
+                threshold_error = "Score must be between 0 and 100."
+                threshold = None
+        except ValueError:
+            threshold_error = "Score must be a number."
+
+    if comparator not in ("below", "above"):
+        comparator = ""
+
     db = get_db()
 
+    where_clauses = []
+    params = []
+
     if query:
+        where_clauses.append("(name LIKE ? OR course LIKE ?)")
         like = f"%{query}%"
-        students = db.execute(
-            "SELECT * FROM students WHERE name LIKE ? OR course LIKE ? ORDER BY id DESC",
-            (like, like),
-        ).fetchall()
-    else:
-        students = db.execute(
-            "SELECT * FROM students ORDER BY id DESC"
-        ).fetchall()
+        params.extend([like, like])
+
+    if comparator and threshold is not None:
+        op = "<" if comparator == "below" else ">"
+        where_clauses.append(f"marks {op} ?")
+        params.append(threshold)
+
+    sql = "SELECT * FROM students"
+    if where_clauses:
+        sql += " WHERE " + " AND ".join(where_clauses)
+    sql += " ORDER BY marks DESC, id DESC"
+
+    students = db.execute(sql, params).fetchall()
 
     # Stats: average marks and top scorer (computed across all students, not filtered)
     stats_row = db.execute(
@@ -100,13 +139,37 @@ def index():
         "SELECT * FROM students ORDER BY marks DESC, id ASC LIMIT 1"
     ).fetchone()
 
+    # Classification breakdown across the *filtered* result set
+    breakdown = {"Excellent": 0, "Good": 0, "Pass": 0, "Fail": 0}
+    classified = []
+    for s in students:
+        label, css = classify_marks(s["marks"])
+        if label in breakdown:
+            breakdown[label] += 1
+        classified.append({
+            "id": s["id"],
+            "name": s["name"],
+            "email": s["email"],
+            "course": s["course"],
+            "marks": s["marks"],
+            "grade_label": label,
+            "grade_class": css,
+        })
+
+    filter_active = bool(query) or (comparator and threshold is not None)
+
     return render_template(
         "index.html",
-        students=students,
+        students=classified,
         query=query,
+        comparator=comparator,
+        threshold=threshold_raw,
+        threshold_error=threshold_error,
         avg_marks=avg_marks,
         total=total,
         top_scorer=top_scorer,
+        breakdown=breakdown,
+        filter_active=filter_active,
     )
 
 
