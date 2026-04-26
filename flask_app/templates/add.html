@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Add Student{% endblock %}
+
+{% block content %}
+<section class="page-head">
+    <div>
+        <h1>Add Student</h1>
+        <p class="muted">Create a new student record.</p>
+    </div>
+    <a href="{{ url_for('index') }}" class="btn btn-ghost">&larr; Back</a>
+</section>
+
+<form action="{{ url_for('add') }}" method="post" class="card form" novalidate>
+    <div class="field">
+        <label for="name">Full name</label>
+        <input
+            type="text" id="name" name="name" required minlength="2" maxlength="100"
+            value="{{ student.name if student else '' }}"
+            placeholder="e.g. Alex Johnson"
+        />
+    </div>
+
+    <div class="field">
+        <label for="email">Email</label>
+        <input
+            type="email" id="email" name="email" required maxlength="120"
+            value="{{ student.email if student else '' }}"
+            placeholder="alex@example.com"
+        />
+    </div>
+
+    <div class="row">
+        <div class="field">
+            <label for="course">Course</label>
+            <input
+                type="text" id="course" name="course" required maxlength="80"
+                value="{{ student.course if student else '' }}"
+                placeholder="e.g. Computer Science"
+            />
+        </div>
+        <div class="field">
+            <label for="marks">Marks (0 – 100)</label>
+            <input
+                type="number" id="marks" name="marks" required
+                min="0" max="100" step="0.01"
+                value="{{ student.marks if student and student.marks is not none else '' }}"
+                placeholder="85"
+            />
+        </div>
+    </div>
+
+    <div class="form-actions">
+        <a href="{{ url_for('index') }}" class="btn btn-ghost">Cancel</a>
+        <button type="submit" class="btn btn-primary">Save Student</button>
+    </div>
+</form>
+{% endblock %}

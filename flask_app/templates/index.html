@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}All Students{% endblock %}
+
+{% block content %}
+<section class="page-head">
+    <div>
+        <h1>Students</h1>
+        <p class="muted">Manage your class roster — search, add, edit, or remove records.</p>
+    </div>
+    <a href="{{ url_for('add') }}" class="btn btn-primary">+ Add Student</a>
+</section>
+
+<section class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-label">Total Students</div>
+        <div class="stat-value">{{ total }}</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">Average Marks</div>
+        <div class="stat-value">
+            {% if avg_marks is not none %}{{ avg_marks }}{% else %}&mdash;{% endif %}
+        </div>
+    </div>
+    <div class="stat-card stat-card-accent">
+        <div class="stat-label">Top Scorer</div>
+        <div class="stat-value">
+            {% if top_scorer %}
+                {{ top_scorer.name }}
+                <span class="stat-sub">{{ top_scorer.marks }} in {{ top_scorer.course }}</span>
+            {% else %}
+                &mdash;
+            {% endif %}
+        </div>
+    </div>
+</section>
+
+<form action="{{ url_for('index') }}" method="get" class="search-bar" role="search">
+    <input
+        type="search"
+        name="q"
+        value="{{ query }}"
+        placeholder="Search by name or course…"
+        autocomplete="off"
+    />
+    <button type="submit" class="btn btn-primary">Search</button>
+    {% if query %}
+        <a href="{{ url_for('index') }}" class="btn btn-ghost">Clear</a>
+    {% endif %}
+</form>
+
+{% if students %}
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>Course</th>
+                    <th class="num">Marks</th>
+                    <th class="actions-col">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for s in students %}
+                    <tr class="{% if top_scorer and s.id == top_scorer.id %}top-row{% endif %}">
+                        <td class="muted">#{{ s.id }}</td>
+                        <td>
+                            <strong>{{ s.name }}</strong>
+                            {% if top_scorer and s.id == top_scorer.id %}
+                                <span class="badge badge-gold">Top</span>
+                            {% endif %}
+                        </td>
+                        <td class="muted">{{ s.email }}</td>
+                        <td>{{ s.course }}</td>
+                        <td class="num">{{ s.marks }}</td>
+                        <td class="actions-col">
+                            <a href="{{ url_for('edit', student_id=s.id) }}" class="btn btn-sm btn-ghost">Edit</a>
+                            <form action="{{ url_for('delete', student_id=s.id) }}" method="post" class="inline-form"
+                                  onsubmit="return confirm('Delete {{ s.name }}? This cannot be undone.');">
+                                <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+                            </form>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% else %}
+    <div class="empty-state">
+        {% if query %}
+            <h3>No students match “{{ query }}”</h3>
+            <p class="muted">Try a different name or course.</p>
+            <a href="{{ url_for('index') }}" class="btn btn-ghost">Clear search</a>
+        {% else %}
+            <h3>No students yet</h3>
+            <p class="muted">Add your first student to get started.</p>
+            <a href="{{ url_for('add') }}" class="btn btn-primary">+ Add Student</a>
+        {% endif %}
+    </div>
+{% endif %}
+{% endblock %}

@@ -2,26 +2,42 @@
 
 ## Overview
 
-pnpm workspace monorepo using TypeScript. Each package manages its own dependencies.
+This workspace currently hosts a **Python Flask Student Management System** (CRUD app) at the root, alongside the original pnpm/TypeScript monorepo scaffolding.
 
-## Stack
+## Active Application
 
-- **Monorepo tool**: pnpm workspaces
-- **Node.js version**: 24
-- **Package manager**: pnpm
-- **TypeScript version**: 5.9
-- **API framework**: Express 5
-- **Database**: PostgreSQL + Drizzle ORM
-- **Validation**: Zod (`zod/v4`), `drizzle-zod`
-- **API codegen**: Orval (from OpenAPI spec)
-- **Build**: esbuild (CJS bundle)
+- **Stack**: Python 3.11 + Flask 3 + SQLite + Jinja2
+- **Entry point**: `flask_app/app.py`
+- **Templates**: `flask_app/templates/` (`base.html`, `index.html`, `add.html`, `edit.html`)
+- **Styles**: `flask_app/static/style.css`
+- **Database**: `flask_app/students.db` (auto-created on first run)
+- **Run**: workflow `Start application` → `python flask_app/app.py` (port 5000)
 
-## Key Commands
+### Routes
 
-- `pnpm run typecheck` — full typecheck across all packages
-- `pnpm run build` — typecheck + build all packages
-- `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from OpenAPI spec
-- `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
-- `pnpm --filter @workspace/api-server run dev` — run API server locally
+- `GET  /`                       — list/search students, show stats and top scorer
+- `GET  /add`, `POST /add`       — create a new student
+- `GET  /edit/<id>`, `POST /edit/<id>` — update an existing student
+- `POST /delete/<id>`            — delete a student
 
-See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and package details.
+### Schema (`students` table)
+
+| column | type    | notes                          |
+| ------ | ------- | ------------------------------ |
+| id     | INTEGER | primary key, autoincrement     |
+| name   | TEXT    | not null                       |
+| email  | TEXT    | not null, unique               |
+| course | TEXT    | not null                       |
+| marks  | REAL    | not null, 0 ≤ marks ≤ 100      |
+
+### Features
+
+- Full CRUD with server-side validation (name length, email format, marks range, unique email)
+- Search bar filters by name OR course
+- Dashboard stats: total students, average marks, highlighted top scorer
+- Flash messages for success/error feedback
+- Responsive table + form UI with custom CSS
+
+## Original Monorepo (unused by the Flask app)
+
+The pnpm/TypeScript monorepo (`artifacts/`, `lib/`, `scripts/`) remains in place but is not used by the Flask application. See `pnpm-workspace.yaml` for its structure.
